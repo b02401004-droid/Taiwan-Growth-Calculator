@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣兒童生長曲線百分位計算器 (0–5 歲) | 衛福部國健署 WHO 標準</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        clinical: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* 自訂捲軸與微動畫 */
+        .card-shadow {
+            box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-clinical-600 text-white flex items-center justify-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18"/>
+                        <path d="m19 9-5 5-4-4-3 3"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">台灣兒童生長曲線百分位計算器</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">依據衛生福利部國民健康署採用之 WHO 0–5 歲兒童生長標準 (LMS 精確演算法)</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button type="button" id="presetBtn" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-clinical-50 text-clinical-700 border border-clinical-200 hover:bg-clinical-100 transition-colors cursor-pointer">
+                    載入範例：34天男嬰
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 左側：輸入面板 (5 欄) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 card-shadow p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-clinical-600 rounded-full inline-block"></span>
+                        輸入寶寶基本與測量資料
+                    </h2>
+                    <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0–60 個月適用</span>
+                </div>
+
+                <form id="growthForm" class="space-y-5" novalidate>
+                    <!-- 1. 性別選擇 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">1. 生理性別</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="gender" value="boy" class="peer sr-only" checked>
+                                <div class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-slate-200 text-slate-600 font-semibold peer-checked:border-sky-500 peer-checked:bg-sky-50 peer-checked:text-sky-700 transition-all">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
+                                    <span>男孩 (Boy)</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="gender" value="girl" class="peer sr-only">
+                                <div class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 border-slate-200 text-slate-600 font-semibold peer-checked:border-rose-500 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition-all">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="5"/><path d="M12 13v8"/><path d="M9 18h6"/></svg>
+                                    <span>女孩 (Girl)</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 2. 年齡輸入模式切換 -->
+                    <div class="pt-1 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-semibold text-slate-700">2. 年齡計算方式</label>
+                            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
+                                <button type="button" id="modeDirectBtn" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs transition-all cursor-pointer">直接輸入月/天</button>
+                                <button type="button" id="modeDateBtn" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all cursor-pointer">出生與測量日期</button>
+                            </div>
+                        </div>
+
+                        <!-- 模式 A：直接輸入月齡與天數 -->
+                        <div id="directAgeContainer" class="grid grid-cols-2 gap-3 mt-2">
+                            <div>
+                                <label for="ageMonths" class="block text-xs font-medium text-slate-500 mb-1">滿幾個月 (0–60)</label>
+                                <div class="relative">
+                                    <input type="number" id="ageMonths" min="0" max="60" step="1" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-medium focus:border-clinical-500 focus:ring-2 focus:ring-clinical-500/20 outline-none transition">
+                                    <span class="absolute right-3.5 top-2.5 text-sm text-slate-400">個月</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="ageDays" class="block text-xs font-medium text-slate-500 mb-1">零頭天數 (可輸入總天數)</label>
+                                <div class="relative">
+                                    <input type="number" id="ageDays" min="0" max="1826" step="1" value="34" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-medium focus:border-clinical-500 focus:ring-2 focus:ring-clinical-500/20 outline-none transition">
+                                    <span class="absolute right-3.5 top-2.5 text-sm text-slate-400">天</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 模式 B：日期計算 -->
+                        <div id="dateAgeContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 hidden">
+                            <div>
+                                <label for="birthDate" class="block text-xs font-medium text-slate-500 mb-1">出生日期</label>
+                                <input type="date" id="birthDate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 font-medium focus:border-clinical-500 focus:ring-2 focus:ring-clinical-500/20 outline-none">
+                            </div>
+                            <div>
+                                <label for="measureDate" class="block text-xs font-medium text-slate-500 mb-1">測量日期</label>
+                                <input type="date" id="measureDate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 font-medium focus:border-clinical-500 focus:ring-2 focus:ring-clinical-500/20 outline-none">
+                            </div>
+                        </div>
+
+                        <!-- 換算後精確月齡提示條 -->
+                        <div id="ageSummaryBar" class="mt-2.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">換算精確年齡：</span>
+                            <span id="exactAgeDisplay" class="font-bold text-clinical-700">34 天（約 1.12 個月）</span>
+                        </div>
+                        <p id="ageErrorMsg" class="hidden mt-1.5 text-xs font-medium text-rose-600"></p>
+                    </div>
+
+                    <!-- 3. 身體測量數值 -->
+                    <div class="pt-1 border-t border-slate-100 space-y-4">
+                        <label class="block text-sm font-semibold text-slate-700">3. 身體測量數據</label>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- 身長 / 身高 -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label for="heightInput" id="heightLabel" class="text-xs font-semibold text-slate-600">仰臥身長 (cm)</label>
+                                    <span id="postureBadge" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">&lt;24月仰臥</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" id="heightInput" min="35" max="135" step="0.1" value="55.0" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-semibold focus:border-clinical-500 focus:ring-2 focus:ring-clinical-500/20 outline-none transition">
+                                    <span class="absolute right-3.5 top-2.5 text-sm text-slate-400">cm</span>
+                                </div>
+                            </div>
+
+                            <!-- 體重 -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label for="weightInput" class="text-xs font-semibold text-slate-600">體重 (kg)</label>
+                                    <span class="text-[11px] text-slate-400">必填</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="number" id="weightInput" min="1.0" max="40.0" step="0.01" value="4.0" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-semibold focus:border-clinical-500 focus:ring-2 focus:ring-clinical-500/20 outline-none transition">
+                                    <span class="absolute right-3.5 top-2.5 text-sm text-slate-400">kg</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 頭圍（選填） -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="headInput" class="text-xs font-semibold text-slate-600">頭圍 (cm) <span class="text-slate-400 font-normal">— 選填</span></label>
+                                <span class="text-[11px] text-slate-400">0–60 個月適用</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="headInput" min="25" max="60" step="0.1" placeholder="例如：37.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-medium focus:border-clinical-500 focus:ring-2 focus:ring-clinical-500/20 outline-none transition">
+                                <span class="absolute right-3.5 top-2.5 text-sm text-slate-400">cm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 錯誤提示訊息框（取代 alert） -->
+                    <div id="formAlertBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 font-medium"></div>
+
+                    <!-- 計算按鈕 -->
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-clinical-600 hover:bg-clinical-700 active:bg-clinical-800 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        <span>計算生長百分位與 Z 分數</span>
+                    </button>
+                </form>
+
+                <!-- 臨床判讀說明小卡 -->
+                <div class="mt-6 rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
+                    <div class="font-bold text-slate-800 flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-clinical-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                        台灣兒童健康手冊判讀指引
+                    </div>
+                    <p>• <strong>正常參考範圍：</strong>台灣採用 WHO 標準，百分位落在 <strong>第 3 至第 97 百分位（3rd – 97th）</strong>之間皆屬正常範圍。長期追蹤個人曲線趨勢（是否沿著同一曲線軌跡成長）比單次落點更重要。</p>
+                    <p>• <strong>測量姿勢差異：</strong>未滿 2 歲（&lt;24 個月）應採<strong>仰臥測量「身長」</strong>；滿 2 歲（≥24 個月）改採<strong>站立測量「身高」</strong>，兩者生理數值約有 0.7 cm 差異。</p>
+                </div>
+            </section>
+
+            <!-- 右側：結果儀表板與生長曲線圖 (7 欄) -->
+            <section class="lg:col-span-7 space-y-6">
+
+                <!-- 評估結果摘要卡片群 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="resultsGrid">
+                    <!-- 身長/身高卡片 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span id="resHeightTitle" class="text-xs font-bold uppercase tracking-wider text-slate-500">身長百分位 (Length-for-Age)</span>
+                                <span id="resHeightBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">正常範圍</span>
+                            </div>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="resHeightPct" class="text-3xl font-extrabold text-slate-900">--</span>
+                                <span class="text-sm font-semibold text-slate-500">百分位</span>
+                            </div>
+                            <div class="mt-2 flex items-center gap-3 text-xs text-slate-600">
+                                <span>測量值：<strong id="resHeightVal" class="text-slate-800">--</strong></span>
+                                <span>•</span>
+                                <span>Z 分數：<strong id="resHeightZ" class="text-slate-800">--</strong></span>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100">
+                            <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+                                <span>手冊曲線區間：</span>
+                                <span id="resHeightBand" class="font-bold text-clinical-700">--</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden relative">
+                                <div class="absolute inset-y-0 left-[3%] right-[3%] bg-emerald-100/70"></div>
+                                <div id="resHeightBar" class="h-full bg-clinical-600 rounded-full transition-all duration-500" style="width: 50%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 體重卡片 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">體重百分位 (Weight-for-Age)</span>
+                                <span id="resWeightBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">正常範圍</span>
+                            </div>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="resWeightPct" class="text-3xl font-extrabold text-slate-900">--</span>
+                                <span class="text-sm font-semibold text-slate-500">百分位</span>
+                            </div>
+                            <div class="mt-2 flex items-center gap-3 text-xs text-slate-600">
+                                <span>測量值：<strong id="resWeightVal" class="text-slate-800">--</strong></span>
+                                <span>•</span>
+                                <span>Z 分數：<strong id="resWeightZ" class="text-slate-800">--</strong></span>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100">
+                            <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+                                <span>手冊曲線區間：</span>
+                                <span id="resWeightBand" class="font-bold text-clinical-700">--</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden relative">
+                                <div class="absolute inset-y-0 left-[3%] right-[3%] bg-emerald-100/70"></div>
+                                <div id="resWeightBar" class="h-full bg-clinical-600 rounded-full transition-all duration-500" style="width: 20%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BMI / 體型比例卡片 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">BMI 百分位 (體型比例指標)</span>
+                                <span id="resBmiBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">正常範圍</span>
+                            </div>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="resBmiPct" class="text-3xl font-extrabold text-slate-900">--</span>
+                                <span class="text-sm font-semibold text-slate-500">百分位</span>
+                            </div>
+                            <div class="mt-2 flex items-center gap-3 text-xs text-slate-600">
+                                <span>BMI：<strong id="resBmiVal" class="text-slate-800">--</strong></span>
+                                <span>•</span>
+                                <span>Z 分數：<strong id="resBmiZ" class="text-slate-800">--</strong></span>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between text-[11px] text-slate-500">
+                            <span>體態評估：</span>
+                            <span id="resBmiBand" class="font-bold text-clinical-700">--</span>
+                        </div>
+                    </div>
+
+                    <!-- 頭圍卡片 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 flex flex-col justify-between" id="headCard">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">頭圍百分位 (Head Circ.)</span>
+                                <span id="resHeadBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">未輸入</span>
+                            </div>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="resHeadPct" class="text-3xl font-extrabold text-slate-400">--</span>
+                                <span class="text-sm font-semibold text-slate-400" id="resHeadUnit">百分位</span>
+                            </div>
+                            <div class="mt-2 flex items-center gap-3 text-xs text-slate-500">
+                                <span>測量值：<strong id="resHeadVal" class="text-slate-700">未填寫</strong></span>
+                                <span>•</span>
+                                <span>Z 分數：<strong id="resHeadZ" class="text-slate-700">--</strong></span>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between text-[11px] text-slate-500">
+                            <span>手冊曲線區間：</span>
+                            <span id="resHeadBand" class="font-bold text-slate-500">輸入頭圍數值後顯示</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 互動式生長曲線圖表 -->
+                <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800" id="chartTitle">男孩 0–24 個月生長曲線圖</h3>
+                            <p class="text-xs text-slate-500" id="chartSubtitle">顯示台灣兒童健康手冊 5 條標準曲線（97th, 85th, 50th, 15th, 3rd）與寶寶落點</p>
+                        </div>
+                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+                                <button type="button" id="tabHeightChart" class="px-3 py-1.5 rounded-lg bg-white text-clinical-700 shadow-xs transition cursor-pointer">身長/身高</button>
+                                <button type="button" id="tabWeightChart" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">體重</button>
+                                <button type="button" id="tabHeadChart" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">頭圍</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 區間切換（0-24月 / 0-60月） -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+                        <div class="flex items-center gap-3">
+                            <span class="inline-flex items-center gap-1.5 text-slate-600">
+                                <span class="w-3 h-3 rounded-full bg-rose-600 inline-block ring-4 ring-rose-100"></span>
+                                <strong>寶寶目前落點</strong>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 text-slate-500">
+                                <span class="w-4 h-0.5 bg-emerald-600 inline-block"></span>
+                                50th 中位數
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 text-slate-500">
+                                <span class="w-4 h-0.5 bg-rose-400 border-b border-dashed border-rose-400 inline-block"></span>
+                                97th / 3rd 邊界
+                            </span>
+                        </div>
+                        <div class="inline-flex items-center gap-1.5">
+                            <span class="text-slate-500">圖表範圍：</span>
+                            <button type="button" id="range24Btn" class="px-2.5 py-1 rounded-lg bg-clinical-50 text-clinical-700 font-semibold border border-clinical-200 cursor-pointer">0–24 個月</button>
+                            <button type="button" id="range60Btn" class="px-2.5 py-1 rounded-lg bg-white text-slate-600 font-medium border border-slate-200 hover:bg-slate-50 cursor-pointer">0–60 個月</button>
+                        </div>
+                    </div>
+
+                    <!-- Responsive Canvas 容器 -->
+                    <div class="relative w-full h-72 sm:h-80 bg-slate-50/50 rounded-xl border border-slate-200/70 overflow-hidden" id="chartContainer">
+                        <canvas id="growthCanvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- 同齡標準值對照表 -->
+                <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-5 sm:p-6">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3" id="refTableTitle">同齡標準百分位數值對照表</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-y border-slate-200 text-slate-600">
+                                    <th class="py-2.5 px-3 font-semibold">測量指標</th>
+                                    <th class="py-2.5 px-2.5 font-semibold text-rose-600">3rd</th>
+                                    <th class="py-2.5 px-2.5 font-semibold text-amber-600">15th</th>
+                                    <th class="py-2.5 px-2.5 font-semibold text-emerald-700 bg-emerald-50/50">50th (中位數)</th>
+                                    <th class="py-2.5 px-2.5 font-semibold text-amber-600">85th</th>
+                                    <th class="py-2.5 px-2.5 font-semibold text-rose-600">97th</th>
+                                    <th class="py-2.5 px-3 font-bold text-clinical-700 bg-clinical-50/50">寶寶數值</th>
+                                </tr>
+                            </thead>
+                            <tbody id="refTableBody" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- 由 JS 動態填入 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <p>資料來源：世界衛生組織 (WHO Child Growth Standards, 0–5 歲) 暨衛生福利部國民健康署《兒童健康手冊》新版兒童生長曲線標準。</p>
+            <p>本工具僅供健康篩檢與衛教參考，若有生長遲緩或異常疑慮請諮詢小兒科專科醫師。</p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * WHO Child Growth Standards (0–60 個月) LMS 參數資料庫
+         * 採用衛生福利部國民健康署現行《兒童健康手冊》相同標準
+         * 格式：[月齡(month), L, M(中位數), S(變異係數)]
+         * ============================================================================
+         */
+        const WHO_LMS_DATA = {
+            boy: {
+                // 體重 (kg) Weight-for-age
+                weight: [
+                    [0, 0.3487, 3.3464, 0.14602],
+                    [1, 0.2297, 4.4709, 0.13395],
+                    [2, 0.1970, 5.5675, 0.12385],
+                    [3, 0.1738, 6.3762, 0.11727],
+                    [4, 0.1553, 7.0023, 0.11316],
+                    [5, 0.1395, 7.5105, 0.11080],
+                    [6, 0.1257, 7.9340, 0.10958],
+                    [7, 0.1134, 8.2970, 0.10902],
+                    [8, 0.1021, 8.6151, 0.10882],
+                    [9, 0.0917, 8.9014, 0.10881],
+                    [10, 0.0820, 9.1649, 0.10891],
+                    [11, 0.0730, 9.4122, 0.10906],
+                    [12, 0.0644, 9.6479, 0.10925],
+                    [15, 0.0411, 10.3108, 0.11000],
+                    [18, 0.0204, 10.9355, 0.11100],
+                    [21, 0.0016, 11.5435, 0.11220],
+                    [24, -0.0156, 12.1515, 0.11360],
+                    [30, -0.0463, 13.3078, 0.11680],
+                    [36, -0.0732, 14.3429, 0.12030],
+                    [42, -0.0972, 15.3242, 0.12410],
+                    [48, -0.1188, 16.3489, 0.12820],
+                    [54, -0.1384, 17.3435, 0.13250],
+                    [60, -0.1563, 18.3366, 0.13700]
+                ],
+                // 身長/身高 (cm) Length/Height-for-age (<24m 仰臥, >=24m 站立)
+                height: [
+                    [0, 1, 49.8842, 0.03795],
+                    [1, 1, 54.7244, 0.03557],
+                    [2, 1, 58.4249, 0.03424],
+                    [3, 1, 61.4292, 0.03328],
+                    [4, 1, 63.8860, 0.03257],
+                    [5, 1, 65.9026, 0.03204],
+                    [6, 1, 67.6236, 0.03165],
+                    [7, 1, 69.1645, 0.03139],
+                    [8, 1, 70.5994, 0.03124],
+                    [9, 1, 71.9687, 0.03117],
+                    [10, 1, 73.2812, 0.03118],
+                    [11, 1, 74.5388, 0.03125],
+                    [12, 1, 75.7488, 0.03137],
+                    [15, 1, 79.1458, 0.03190],
+                    [18, 1, 82.2587, 0.03255],
+                    [21, 1, 85.1348, 0.03325],
+                    [23.99, 1, 87.8161, 0.03397],
+                    [24, 1, 87.1161, 0.03425], // 滿 24 個月轉站立身高 (差約 0.7 cm)
+                    [30, 1, 91.9327, 0.03566],
+                    [36, 1, 96.0835, 0.03700],
+                    [42, 1, 99.8588, 0.03824],
+                    [48, 1, 103.3273, 0.03940],
+                    [54, 1, 106.6673, 0.04047],
+                    [60, 1, 109.9547, 0.04148]
+                ],
+                // 頭圍 (cm) Head circumference-for-age
+                head: [
+                    [0, 1, 34.4618, 0.03686],
+                    [1, 1, 37.2759, 0.03133],
+                    [2, 1, 39.1285, 0.02997],
+                    [3, 1, 40.5135, 0.02918],
+                    [4, 1, 41.6319, 0.02868],
+                    [5, 1, 42.5576, 0.02833],
+                    [6, 1, 43.3306, 0.02807],
+                    [7, 1, 43.9866, 0.02788],
+                    [8, 1, 44.5494, 0.02774],
+                    [9, 1, 45.0358, 0.02764],
+                    [10, 1, 45.4589, 0.02757],
+                    [11, 1, 45.8300, 0.02753],
+                    [12, 1, 46.1583, 0.02751],
+                    [15, 1, 46.9499, 0.02755],
+                    [18, 1, 47.5515, 0.02767],
+                    [21, 1, 48.0329, 0.02783],
+                    [24, 1, 48.4368, 0.02801],
+                    [30, 1, 49.0913, 0.02837],
+                    [36, 1, 49.6126, 0.02871],
+                    [42, 1, 50.0398, 0.02902],
+                    [48, 1, 50.3958, 0.02929],
+                    [54, 1, 50.6978, 0.02953],
+                    [60, 1, 50.9585, 0.02975]
+                ],
+                // BMI-for-age (kg/m^2)
+                bmi: [
+                    [0, -0.3053, 13.4069, 0.09558],
+                    [1, 0.1456, 14.9227, 0.08823],
+                    [2, 0.2528, 16.3106, 0.08378],
+                    [3, 0.2735, 16.8935, 0.08135],
+                    [4, 0.2647, 17.1573, 0.07994],
+                    [5, 0.2449, 17.2950, 0.07903],
+                    [6, 0.2206, 17.3446, 0.07841],
+                    [7, 0.1942, 17.3346, 0.07796],
+                    [8, 0.1669, 17.2837, 0.07762],
+                    [9, 0.1394, 17.2063, 0.07736],
+                    [10, 0.1120, 17.1122, 0.07716],
+                    [11, 0.0849, 17.0085, 0.07701],
+                    [12, 0.0582, 16.9001, 0.07690],
+                    [15, -0.0195, 16.5768, 0.07679],
+                    [18, -0.0928, 16.2775, 0.07694],
+                    [21, -0.1618, 16.0135, 0.07728],
+                    [24, -0.2269, 16.0389, 0.07778],
+                    [30, -0.3461, 15.7525, 0.07914],
+                    [36, -0.4530, 15.5574, 0.08088],
+                    [42, -0.5493, 15.4241, 0.08293],
+                    [48, -0.6363, 15.3346, 0.08523],
+                    [54, -0.7152, 15.2759, 0.08774],
+                    [60, -0.7869, 15.2397, 0.09042]
+                ]
+            },
+            girl: {
+                // 女孩體重 (kg) Weight-for-age
+                weight: [
+                    [0, 0.3809, 3.2322, 0.14171],
+                    [1, 0.1714, 4.1873, 0.13724],
+                    [2, 0.0962, 5.1282, 0.13000],
+                    [3, 0.0402, 5.8458, 0.12619],
+                    [4, -0.0050, 6.4237, 0.12402],
+                    [5, -0.0430, 6.8985, 0.12274],
+                    [6, -0.0756, 7.2970, 0.12204],
+                    [7, -0.1039, 7.6422, 0.12178],
+                    [8, -0.1288, 7.9487, 0.12181],
+                    [9, -0.1507, 8.2254, 0.12199],
+                    [10, -0.1700, 8.4800, 0.12223],
+                    [11, -0.1872, 8.7192, 0.12247],
+                    [12, -0.2024, 8.9481, 0.12268],
+                    [15, -0.2384, 9.6008, 0.12321],
+                    [18, -0.2641, 10.2315, 0.12382],
+                    [21, -0.2825, 10.8554, 0.12465],
+                    [24, -0.2955, 11.4775, 0.12573],
+                    [30, -0.3106, 12.6901, 0.12868],
+                    [36, -0.3168, 13.8503, 0.13250],
+                    [42, -0.3173, 14.9803, 0.13702],
+                    [48, -0.3143, 16.0697, 0.14210],
+                    [54, -0.3092, 17.1524, 0.14764],
+                    [60, -0.3029, 18.2193, 0.15354]
+                ],
+                // 女孩身長/身高 (cm) Length/Height-for-age
+                height: [
+                    [0, 1, 49.1477, 0.03790],
+                    [1, 1, 53.6872, 0.03640],
+                    [2, 1, 57.0673, 0.03568],
+                    [3, 1, 59.8029, 0.03520],
+                    [4, 1, 62.0899, 0.03486],
+                    [5, 1, 64.0301, 0.03463],
+                    [6, 1, 65.7311, 0.03448],
+                    [7, 1, 67.2873, 0.03441],
+                    [8, 1, 68.7498, 0.03440],
+                    [9, 1, 70.1435, 0.03444],
+                    [10, 1, 71.4818, 0.03452],
+                    [11, 1, 72.7710, 0.03464],
+                    [12, 1, 74.0150, 0.03479],
+                    [15, 1, 77.5032, 0.03534],
+                    [18, 1, 80.7079, 0.03598],
+                    [21, 1, 83.6798, 0.03667],
+                    [23.99, 1, 86.4153, 0.03737],
+                    [24, 1, 85.7153, 0.03764], // 滿 24 個月轉站立身高
+                    [30, 1, 90.7131, 0.03897],
+                    [36, 1, 95.0515, 0.04021],
+                    [42, 1, 99.0085, 0.04136],
+                    [48, 1, 102.7312, 0.04241],
+                    [54, 1, 106.2121, 0.04338],
+                    [60, 1, 109.4433, 0.04427]
+                ],
+                // 女孩頭圍 (cm) Head circumference-for-age
+                head: [
+                    [0, 1, 33.8787, 0.03496],
+                    [1, 1, 36.5463, 0.03121],
+                    [2, 1, 38.2521, 0.03034],
+                    [3, 1, 39.5328, 0.02983],
+                    [4, 1, 40.5817, 0.02948],
+                    [5, 1, 41.4596, 0.02923],
+                    [6, 1, 42.1995, 0.02904],
+                    [7, 1, 42.8300, 0.02890],
+                    [8, 1, 43.3736, 0.02880],
+                    [9, 1, 43.8473, 0.02873],
+                    [10, 1, 44.2640, 0.02869],
+                    [11, 1, 44.6335, 0.02867],
+                    [12, 1, 44.9634, 0.02867],
+                    [15, 1, 45.7647, 0.02874],
+                    [18, 1, 46.3788, 0.02888],
+                    [21, 1, 46.8729, 0.02905],
+                    [24, 1, 47.2883, 0.02923],
+                    [30, 1, 47.9635, 0.02958],
+                    [36, 1, 48.5030, 0.02991],
+                    [42, 1, 48.9461, 0.03020],
+                    [48, 1, 49.3155, 0.03045],
+                    [54, 1, 49.6285, 0.03067],
+                    [60, 1, 49.8981, 0.03086]
+                ],
+                // 女孩 BMI-for-age
+                bmi: [
+                    [0, -0.0631, 13.3363, 0.09259],
+                    [1, 0.1466, 14.5736, 0.08941],
+                    [2, 0.2233, 15.7443, 0.08694],
+                    [3, 0.2229, 16.3372, 0.08532],
+                    [4, 0.1943, 16.6499, 0.08425],
+                    [5, 0.1544, 16.8172, 0.08351],
+                    [6, 0.1103, 16.8891, 0.08297],
+                    [7, 0.0649, 16.8975, 0.08256],
+                    [8, 0.0195, 16.8639, 0.08224],
+                    [9, -0.0252, 16.8027, 0.08198],
+                    [10, -0.0688, 16.7235, 0.08177],
+                    [11, -0.1112, 16.6331, 0.08161],
+                    [12, -0.1523, 16.5364, 0.08149],
+                    [15, -0.2680, 16.2389, 0.08135],
+                    [18, -0.3736, 15.9554, 0.08152],
+                    [21, -0.4699, 15.7024, 0.08195],
+                    [24, -0.5579, 15.7131, 0.08261],
+                    [30, -0.7128, 15.4480, 0.08450],
+                    [36, -0.8439, 15.2768, 0.08702],
+                    [42, -0.9554, 15.1669, 0.08998],
+                    [48, -1.0504, 15.1004, 0.09323],
+                    [54, -1.1315, 15.0653, 0.09665],
+                    [60, -1.2008, 15.0537, 0.10015]
+                ]
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 數學統計運算模組 (LMS 內插、Z-Score 轉換、標準常態累積分佈函數 CDF)
+         * ============================================================================
+         */
+        const DAYS_PER_MONTH = 30.4375; // WHO 官方精確換算常數 (365.25 / 12)
+
+        // 線性內插取得指定月齡的 L, M, S 參數
+        function getInterpolatedLMS(table, targetMonth) {
+            const clampedMonth = Math.max(0, Math.min(60, targetMonth));
+
+            // 特殊處理 24 個月仰臥/站立切換點
+            if (clampedMonth < 24 && clampedMonth > 23.99) {
+                const row = table.find(r => r[0] === 23.99) || table[table.length - 1];
+                return { L: row[1], M: row[2], S: row[3] };
+            }
+
+            for (let i = 0; i < table.length - 1; i++) {
+                const [m1, l1, mu1, s1] = table[i];
+                const [m2, l2, mu2, s2] = table[i + 1];
+
+                if (clampedMonth >= m1 && clampedMonth <= m2) {
+                    if (m2 === m1) return { L: l1, M: mu1, S: s1 };
+                    const ratio = (clampedMonth - m1) / (m2 - m1);
+                    return {
+                        L: l1 + (l2 - l1) * ratio,
+                        M: mu1 + (mu2 - mu1) * ratio,
+                        S: s1 + (s2 - s1) * ratio
+                    };
+                }
+            }
+            const last = table[table.length - 1];
+            return { L: last[1], M: last[2], S: last[3] };
+        }
+
+        // 依據 LMS 與測量值 X 計算 Z-score
+        function calculateZScore(X, L, M, S) {
+            if (Math.abs(L) < 1e-6) {
+                return Math.log(X / M) / S;
+            }
+            return (Math.pow(X / M, L) - 1) / (L * S);
+        }
+
+        // 依據 LMS 與指定 Z-score 反推對應測量值 X
+        function calculateValueFromZ(Z, L, M, S) {
+            if (Math.abs(L) < 1e-6) {
+                return M * Math.exp(S * Z);
+            }
+            return M * Math.pow(1 + L * S * Z, 1 / L);
+        }
+
+        // 高精度標準常態分佈 CDF (Abramowitz & Stegun 近似法，誤差 < 1.5e-7)
+        function normalCDF(z) {
+            if (z < -6.5) return 0.0;
+            if (z > 6.5) return 1.0;
+
+            const sign = z < 0 ? -1 : 1;
+            const x = Math.abs(z) / Math.sqrt(2);
+
+            const t = 1 / (1 + 0.3275911 * x);
+            const a1 = 0.254829592;
+            const a2 = -0.284496736;
+            const a3 = 1.421413741;
+            const a4 = -1.453152027;
+            const a5 = 1.061405429;
+
+            const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+            return 0.5 * (1 + sign * erf);
+        }
+
+        // Z-score 轉為百分位數值 (0.1 ~ 99.9)
+        function zToPercentile(z) {
+            const p = normalCDF(z) * 100;
+            if (p < 0.1) return 0.1;
+            if (p > 99.9) return 99.9;
+            return p;
+        }
+
+        // 判定台灣兒童健康手冊百分位區間與臨床狀態
+        function evaluatePercentileStatus(pct, isBMI = false) {
+            let band = "";
+            let badgeText = "正常範圍";
+            let badgeClass = "bg-emerald-50 text-emerald-700 border border-emerald-200";
+
+            if (pct < 3) {
+                band = "小於第 3 百分位 (< 3rd)";
+                badgeText = isBMI ? "過輕警示 (<3rd)" : "偏低 (<3rd)";
+                badgeClass = "bg-rose-50 text-rose-700 border border-rose-200";
+            } else if (pct < 15) {
+                band = "第 3 – 15 百分位 (3rd – 15th)";
+                badgeText = isBMI ? "偏瘦但正常" : "正常範圍 (偏中低)";
+                badgeClass = "bg-sky-50 text-sky-700 border border-sky-200";
+            } else if (pct < 50) {
+                band = "第 15 – 50 百分位 (15th – 50th)";
+                badgeText = "正常範圍";
+            } else if (pct <= 85) {
+                band = "第 50 – 85 百分位 (50th – 85th)";
+                badgeText = "正常範圍";
+            } else if (pct <= 97) {
+                band = "第 85 – 97 百分位 (85th – 97th)";
+                badgeText = isBMI ? "偏重但正常" : "正常範圍 (偏中高)";
+                badgeClass = "bg-sky-50 text-sky-700 border border-sky-200";
+            } else {
+                band = "大於第 97 百分位 (> 97th)";
+                badgeText = isBMI ? "過重警示 (>97th)" : "偏高 (>97th)";
+                badgeClass = "bg-amber-50 text-amber-700 border border-amber-200";
+            }
+
+            return { band, badgeText, badgeClass };
+        }
+
+        // 格式化百分位顯示
+        function formatPercentileDisplay(pct) {
+            if (pct <= 0.1) return "< 0.1%";
+            if (pct >= 99.9) return "> 99.9%";
+            return pct.toFixed(1) + "%";
+        }
+
+        /**
+         * ============================================================================
+         * 應用程式狀態與 UI 控制邏輯
+         * ============================================================================
+         */
+        const appState = {
+            ageMode: 'direct', // 'direct' | 'date'
+            chartMetric: 'height', // 'height' | 'weight' | 'head'
+            chartRange: 24, // 24 | 60
+            lastResult: null
+        };
+
+        // DOM 元素參照
+        const els = {
+            form: document.getElementById('growthForm'),
+            modeDirectBtn: document.getElementById('modeDirectBtn'),
+            modeDateBtn: document.getElementById('modeDateBtn'),
+            directAgeContainer: document.getElementById('directAgeContainer'),
+            dateAgeContainer: document.getElementById('dateAgeContainer'),
+            ageMonths: document.getElementById('ageMonths'),
+            ageDays: document.getElementById('ageDays'),
+            birthDate: document.getElementById('birthDate'),
+            measureDate: document.getElementById('measureDate'),
+            exactAgeDisplay: document.getElementById('exactAgeDisplay'),
+            ageErrorMsg: document.getElementById('ageErrorMsg'),
+            heightLabel: document.getElementById('heightLabel'),
+            postureBadge: document.getElementById('postureBadge'),
+            heightInput: document.getElementById('heightInput'),
+            weightInput: document.getElementById('weightInput'),
+            headInput: document.getElementById('headInput'),
+            formAlertBox: document.getElementById('formAlertBox'),
+            presetBtn: document.getElementById('presetBtn'),
+            // 圖表切換按鈕
+            tabHeightChart: document.getElementById('tabHeightChart'),
+            tabWeightChart: document.getElementById('tabWeightChart'),
+            tabHeadChart: document.getElementById('tabHeadChart'),
+            range24Btn: document.getElementById('range24Btn'),
+            range60Btn: document.getElementById('range60Btn'),
+            canvas: document.getElementById('growthCanvas'),
+            chartContainer: document.getElementById('chartContainer')
+        };
+
+        // 初始化日期輸入預設值（出生於 34 天前，測量於今日）
+        function initDefaultDates() {
+            const today = new Date();
+            const birth = new Date(today);
+            birth.setDate(today.getDate() - 34);
+
+            els.measureDate.value = today.toISOString().split('T')[0];
+            els.birthDate.value = birth.toISOString().split('T')[0];
+        }
+
+        // 切換年齡輸入模式
+        function setAgeMode(mode) {
+            appState.ageMode = mode;
+            if (mode === 'direct') {
+                els.modeDirectBtn.className = "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs transition-all cursor-pointer";
+                els.modeDateBtn.className = "px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+                els.directAgeContainer.classList.remove('hidden');
+                els.dateAgeContainer.classList.add('hidden');
+            } else {
+                els.modeDateBtn.className = "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs transition-all cursor-pointer";
+                els.modeDirectBtn.className = "px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+                els.dateAgeContainer.classList.remove('hidden');
+                els.directAgeContainer.classList.add('hidden');
+            }
+            updateAgePreviewAndCalculate();
+        }
+
+        // 取得目前輸入的總天數與精確月齡
+        function getComputedAge() {
+            els.ageErrorMsg.classList.add('hidden');
+
+            if (appState.ageMode === 'direct') {
+                const m = parseFloat(els.ageMonths.value) || 0;
+                const d = parseFloat(els.ageDays.value) || 0;
+
+                if (m < 0 || d < 0) {
+                    return { valid: false, error: "月齡與天數不可為負數。" };
+                }
+                const totalDays = m * DAYS_PER_MONTH + d;
+                const exactMonths = totalDays / DAYS_PER_MONTH;
+
+                if (exactMonths > 60.05) {
+                    return { valid: false, error: "本工具適用範圍為 0–5 歲（0–60 個月 / 1826 天以內）。" };
+                }
+                return {
+                    valid: true,
+                    totalDays: Math.round(totalDays),
+                    exactMonths: Math.min(60, exactMonths)
+                };
+            } else {
+                if (!els.birthDate.value || !els.measureDate.value) {
+                    return { valid: false, error: "請完整選擇出生日期與測量日期。" };
+                }
+                const bDate = new Date(els.birthDate.value);
+                const mDate = new Date(els.measureDate.value);
+                const diffMs = mDate.getTime() - bDate.getTime();
+                const totalDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+                if (totalDays < 0) {
+                    return { valid: false, error: "測量日期不可早於出生日期。" };
+                }
+                const exactMonths = totalDays / DAYS_PER_MONTH;
+                if (exactMonths > 60.05) {
+                    return { valid: false, error: "年齡超過 60 個月（5 歲），超出本曲線適用範圍。" };
+                }
+                return {
+                    valid: true,
+                    totalDays,
+                    exactMonths: Math.min(60, exactMonths)
+                };
+            }
+        }
+
+        // 即時更新年齡顯示條與身高姿勢標籤
+        function updateAgePreviewAndCalculate() {
+            const ageInfo = getComputedAge();
+            if (!ageInfo.valid) {
+                els.exactAgeDisplay.textContent = "請確認年齡輸入";
+                els.ageErrorMsg.textContent = ageInfo.error;
+                els.ageErrorMsg.classList.remove('hidden');
+                return;
+            }
+
+            const { totalDays, exactMonths } = ageInfo;
+            els.exactAgeDisplay.textContent = `${totalDays} 天（約 ${exactMonths.toFixed(2)} 個月）`;
+
+            // 更新 <24 個月仰臥 vs >=24 個月站立提示
+            if (exactMonths < 24) {
+                els.heightLabel.textContent = "仰臥身長 (cm)";
+                els.postureBadge.textContent = "<24月仰臥";
+                els.postureBadge.className = "text-[11px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium";
+            } else {
+                els.heightLabel.textContent = "站立身高 (cm)";
+                els.postureBadge.textContent = "≥24月站立";
+                els.postureBadge.className = "text-[11px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium";
+            }
+
+            // 自動調整圖表預設區間（若大於 24 個月則自動切至 0-60 個月）
+            if (exactMonths > 24 && appState.chartRange === 24) {
+                setChartRange(60, false);
+            }
+
+            performCalculation();
+        }
+
+        // 核心計算與更新結果卡片
+        function performCalculation() {
+            els.formAlertBox.classList.add('hidden');
+            const ageInfo = getComputedAge();
+            if (!ageInfo.valid) return;
+
+            const gender = document.querySelector('input[name="gender"]:checked').value;
+            const heightVal = parseFloat(els.heightInput.value);
+            const weightVal = parseFloat(els.weightInput.value);
+            const headVal = els.headInput.value ? parseFloat(els.headInput.value) : null;
+
+            if (isNaN(heightVal) || heightVal < 30 || heightVal > 140) {
+                showAlert("請輸入合理的身長/身高數值（30 – 140 cm）。");
+                return;
+            }
+            if (isNaN(weightVal) || weightVal < 0.8 || weightVal > 45) {
+                showAlert("請輸入合理的體重數值（0.8 – 45 kg）。");
+                return;
+            }
+            if (headVal !== null && (isNaN(headVal) || headVal < 22 || headVal > 65)) {
+                showAlert("請輸入合理的頭圍數值（22 – 65 cm），或留空不填。");
+                return;
+            }
+
+            const { exactMonths, totalDays } = ageInfo;
+            const refData = WHO_LMS_DATA[gender];
+
+            // 1. 身長/身高計算
+            const hLMS = getInterpolatedLMS(refData.height, exactMonths);
+            const hZ = calculateZScore(heightVal, hLMS.L, hLMS.M, hLMS.S);
+            const hPct = zToPercentile(hZ);
+            const hEval = evaluatePercentileStatus(hPct, false);
+
+            // 2. 體重計算
+            const wLMS = getInterpolatedLMS(refData.weight, exactMonths);
+            const wZ = calculateZScore(weightVal, wLMS.L, wLMS.M, wLMS.S);
+            const wPct = zToPercentile(wZ);
+            const wEval = evaluatePercentileStatus(wPct, false);
+
+            // 3. BMI-for-age 計算
+            const heightMeters = heightVal / 100;
+            const bmiVal = weightVal / (heightMeters * heightMeters);
+            const bLMS = getInterpolatedLMS(refData.bmi, exactMonths);
+            const bZ = calculateZScore(bmiVal, bLMS.L, bLMS.M, bLMS.S);
+            const bPct = zToPercentile(bZ);
+            const bEval = evaluatePercentileStatus(bPct, true);
+
+            // 4. 頭圍計算（若有輸入）
+            let headResult = null;
+            const hcLMS = getInterpolatedLMS(refData.head, exactMonths);
+            if (headVal !== null) {
+                const hcZ = calculateZScore(headVal, hcLMS.L, hcLMS.M, hcLMS.S);
+                const hcPct = zToPercentile(hcZ);
+                const hcEval = evaluatePercentileStatus(hcPct, false);
+                headResult = { val: headVal, z: hcZ, pct: hcPct, eval: hcEval };
+            }
+
+            // 儲存結果供繪圖與表格使用
+            appState.lastResult = {
+                gender,
+                exactMonths,
+                totalDays,
+                height: { val: heightVal, z: hZ, pct: hPct, eval: hEval, lms: hLMS },
+                weight: { val: weightVal, z: wZ, pct: wPct, eval: wEval, lms: wLMS },
+                bmi: { val: bmiVal, z: bZ, pct: bPct, eval: bEval, lms: bLMS },
+                head: headResult,
+                headLMS: hcLMS
+            };
+
+            renderResultCards(appState.lastResult);
+            renderReferenceTable(appState.lastResult);
+            drawGrowthChart();
+        }
+
+        function showAlert(msg) {
+            els.formAlertBox.textContent = msg;
+            els.formAlertBox.classList.remove('hidden');
+        }
+
+        // 渲染結果卡片
+        function renderResultCards(res) {
+            const isUnder24 = res.exactMonths < 24;
+
+            // 身長/身高卡片
+            document.getElementById('resHeightTitle').textContent = isUnder24
+                ? "仰臥身長百分位 (Length)"
+                : "站立身高百分位 (Height)";
+            document.getElementById('resHeightPct').textContent = formatPercentileDisplay(res.height.pct);
+            document.getElementById('resHeightVal').textContent = `${res.height.val.toFixed(1)} cm`;
+            document.getElementById('resHeightZ').textContent = (res.height.z >= 0 ? "+" : "") + res.height.z.toFixed(2);
+            document.getElementById('resHeightBand').textContent = res.height.eval.band;
+            const hBadge = document.getElementById('resHeightBadge');
+            hBadge.textContent = res.height.eval.badgeText;
+            hBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${res.height.eval.badgeClass}`;
+            document.getElementById('resHeightBar').style.width = `${Math.max(2, Math.min(100, res.height.pct))}%`;
+
+            // 體重卡片
+            document.getElementById('resWeightPct').textContent = formatPercentileDisplay(res.weight.pct);
+            document.getElementById('resWeightVal').textContent = `${res.weight.val.toFixed(2)} kg`;
+            document.getElementById('resWeightZ').textContent = (res.weight.z >= 0 ? "+" : "") + res.weight.z.toFixed(2);
+            document.getElementById('resWeightBand').textContent = res.weight.eval.band;
+            const wBadge = document.getElementById('resWeightBadge');
+            wBadge.textContent = res.weight.eval.badgeText;
+            wBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${res.weight.eval.badgeClass}`;
+            document.getElementById('resWeightBar').style.width = `${Math.max(2, Math.min(100, res.weight.pct))}%`;
+
+            // BMI 卡片
+            document.getElementById('resBmiPct').textContent = formatPercentileDisplay(res.bmi.pct);
+            document.getElementById('resBmiVal').textContent = `${res.bmi.val.toFixed(1)} kg/m²`;
+            document.getElementById('resBmiZ').textContent = (res.bmi.z >= 0 ? "+" : "") + res.bmi.z.toFixed(2);
+            document.getElementById('resBmiBand').textContent = res.bmi.eval.band;
+            const bBadge = document.getElementById('resBmiBadge');
+            bBadge.textContent = res.bmi.eval.badgeText;
+            bBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${res.bmi.eval.badgeClass}`;
+
+            // 頭圍卡片
+            const hcPctEl = document.getElementById('resHeadPct');
+            const hcUnitEl = document.getElementById('resHeadUnit');
+            const hcBadgeEl = document.getElementById('resHeadBadge');
+            const hcBandEl = document.getElementById('resHeadBand');
+
+            if (res.head) {
+                hcPctEl.textContent = formatPercentileDisplay(res.head.pct);
+                hcPctEl.className = "text-3xl font-extrabold text-slate-900";
+                hcUnitEl.className = "text-sm font-semibold text-slate-500";
+                document.getElementById('resHeadVal').textContent = `${res.head.val.toFixed(1)} cm`;
+                document.getElementById('resHeadZ').textContent = (res.head.z >= 0 ? "+" : "") + res.head.z.toFixed(2);
+                hcBadgeEl.textContent = res.head.eval.badgeText;
+                hcBadgeEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${res.head.eval.badgeClass}`;
+                hcBandEl.textContent = res.head.eval.band;
+                hcBandEl.className = "font-bold text-clinical-700";
+            } else {
+                hcPctEl.textContent = "--";
+                hcPctEl.className = "text-3xl font-extrabold text-slate-400";
+                hcUnitEl.className = "text-sm font-semibold text-slate-400";
+                document.getElementById('resHeadVal').textContent = "未填寫";
+                document.getElementById('resHeadZ').textContent = "--";
+                hcBadgeEl.textContent = "未輸入";
+                hcBadgeEl.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500";
+                hcBandEl.textContent = "輸入頭圍數值後顯示";
+                hcBandEl.className = "font-bold text-slate-500";
+            }
+        }
+
+        // 渲染同齡標準百分位數值對照表
+        function renderReferenceTable(res) {
+            const genderLabel = res.gender === 'boy' ? '男孩' : '女孩';
+            document.getElementById('refTableTitle').textContent =
+                `同齡標準對照表（${genderLabel} • ${res.totalDays} 天 / ${res.exactMonths.toFixed(2)} 個月）`;
+
+            // 5 條主要百分位對應之 Z-score
+            const zLevels = [-1.8808, -1.0364, 0, 1.0364, 1.8808];
+
+            const rows = [
+                {
+                    name: res.exactMonths < 24 ? '仰臥身長 (cm)' : '站立身高 (cm)',
+                    lms: res.height.lms,
+                    userVal: `${res.height.val.toFixed(1)} cm`,
+                    decimals: 1
+                },
+                {
+                    name: '體重 (kg)',
+                    lms: res.weight.lms,
+                    userVal: `${res.weight.val.toFixed(2)} kg`,
+                    decimals: 2
+                },
+                {
+                    name: 'BMI (kg/m²)',
+                    lms: res.bmi.lms,
+                    userVal: `${res.bmi.val.toFixed(1)}`,
+                    decimals: 1
+                },
+                {
+                    name: '頭圍 (cm)',
+                    lms: res.headLMS,
+                    userVal: res.head ? `${res.head.val.toFixed(1)} cm` : '—',
+                    decimals: 1
+                }
+            ];
+
+            const tbody = document.getElementById('refTableBody');
+            tbody.innerHTML = rows.map(row => {
+                const vals = zLevels.map(z => calculateValueFromZ(z, row.lms.L, row.lms.M, row.lms.S).toFixed(row.decimals));
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${row.name}</td>
+                        <td class="py-2.5 px-2.5 text-slate-600">${vals[0]}</td>
+                        <td class="py-2.5 px-2.5 text-slate-600">${vals[1]}</td>
+                        <td class="py-2.5 px-2.5 font-bold text-emerald-700 bg-emerald-50/40">${vals[2]}</td>
+                        <td class="py-2.5 px-2.5 text-slate-600">${vals[3]}</td>
+                        <td class="py-2.5 px-2.5 text-slate-600">${vals[4]}</td>
+                        <td class="py-2.5 px-3 font-bold text-clinical-700 bg-clinical-50/40">${row.userVal}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        /**
+         * ============================================================================
+         * 互動式 HTML5 Canvas 生長曲線繪圖引擎
+         * ============================================================================
+         */
+        function setChartMetric(metric) {
+            appState.chartMetric = metric;
+            const activeClass = "px-3 py-1.5 rounded-lg bg-white text-clinical-700 shadow-xs transition cursor-pointer";
+            const inactiveClass = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+
+            els.tabHeightChart.className = metric === 'height' ? activeClass : inactiveClass;
+            els.tabWeightChart.className = metric === 'weight' ? activeClass : inactiveClass;
+            els.tabHeadChart.className = metric === 'head' ? activeClass : inactiveClass;
+
+            drawGrowthChart();
+        }
+
+        function setChartRange(range, redraw = true) {
+            appState.chartRange = range;
+            const activeClass = "px-2.5 py-1 rounded-lg bg-clinical-50 text-clinical-700 font-semibold border border-clinical-200 cursor-pointer";
+            const inactiveClass = "px-2.5 py-1 rounded-lg bg-white text-slate-600 font-medium border border-slate-200 hover:bg-slate-50 cursor-pointer";
+
+            els.range24Btn.className = range === 24 ? activeClass : inactiveClass;
+            els.range60Btn.className = range === 60 ? activeClass : inactiveClass;
+
+            if (redraw) drawGrowthChart();
+        }
+
+        function drawGrowthChart() {
+            if (!appState.lastResult) return;
+
+            const res = appState.lastResult;
+            const canvas = els.canvas;
+            const container = els.chartContainer;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = container.getBoundingClientRect();
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            canvas.style.width = `${rect.width}px`;
+            canvas.style.height = `${rect.height}px`;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const width = rect.width;
+            const height = rect.height;
+            const maxMonth = appState.chartRange;
+            const metric = appState.chartMetric;
+            const genderLabel = res.gender === 'boy' ? '男孩' : '女孩';
+
+            const metricInfo = {
+                height: { title: '身長/身高曲線 (cm)', unit: 'cm', table: WHO_LMS_DATA[res.gender].height, userVal: res.height.val, userPct: res.height.pct },
+                weight: { title: '體重曲線 (kg)', unit: 'kg', table: WHO_LMS_DATA[res.gender].weight, userVal: res.weight.val, userPct: res.weight.pct },
+                head: { title: '頭圍曲線 (cm)', unit: 'cm', table: WHO_LMS_DATA[res.gender].head, userVal: res.head ? res.head.val : null, userPct: res.head ? res.head.pct : null }
+            }[metric];
+
+            document.getElementById('chartTitle').textContent = `${genderLabel} 0–${maxMonth} 個月${metricInfo.title}`;
+
+            // 內距設定
+            const pad = { top: 24, right: 42, bottom: 34, left: 46 };
+            const plotW = width - pad.left - pad.right;
+            const plotH = height - pad.top - pad.bottom;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 計算 Y 軸上下界
+            const lms0 = getInterpolatedLMS(metricInfo.table, 0);
+            const lmsMax = getInterpolatedLMS(metricInfo.table, maxMonth);
+            let minY = calculateValueFromZ(-2.3, lms0.L, lms0.M, lms0.S);
+            let maxY = calculateValueFromZ(2.3, lmsMax.L, lmsMax.M, lmsMax.S);
+
+            if (metricInfo.userVal !== null && res.exactMonths <= maxMonth) {
+                minY = Math.min(minY, metricInfo.userVal * 0.95);
+                maxY = Math.max(maxY, metricInfo.userVal * 1.05);
+            }
+
+            minY = Math.floor(minY);
+            maxY = Math.ceil(maxY);
+
+            const xToPx = (m) => pad.left + (m / maxMonth) * plotW;
+            const yToPx = (val) => pad.top + plotH - ((val - minY) / (maxY - minY)) * plotH;
+
+            // 繪製背景網格線
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.font = '11px Inter, "Noto Sans TC", sans-serif';
+            ctx.fillStyle = '#64748b';
+
+            // Y 軸網格與標籤
+            const ySteps = 5;
+            for (let i = 0; i <= ySteps; i++) {
+                const val = minY + ((maxY - minY) / ySteps) * i;
+                const y = yToPx(val);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(pad.left + plotW, y);
+                ctx.stroke();
+
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(val.toFixed(metric === 'weight' ? 1 : 0), pad.left - 8, y);
+            }
+
+            // X 軸網格與標籤（月齡）
+            const xStep = maxMonth === 24 ? 3 : 6;
+            for (let m = 0; m <= maxMonth; m += xStep) {
+                const x = xToPx(m);
+                ctx.beginPath();
+                ctx.moveTo(x, pad.top);
+                ctx.lineTo(x, pad.top + plotH);
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(`${m}月`, x, pad.top + plotH + 8);
+            }
+
+            // 繪製 5 條台灣兒童健康手冊百分位曲線 (3rd, 15th, 50th, 85th, 97th)
+            const curves = [
+                { z: -1.8808, label: '3rd', color: '#fb7185', width: 1.5, dash: [4, 3] },
+                { z: -1.0364, label: '15th', color: '#f59e0b', width: 1.3, dash: [] },
+                { z: 0, label: '50th', color: '#059669', width: 2.2, dash: [] },
+                { z: 1.0364, label: '85th', color: '#f59e0b', width: 1.3, dash: [] },
+                { z: 1.8808, label: '97th', color: '#fb7185', width: 1.5, dash: [4, 3] }
+            ];
+
+            const sampleStep = maxMonth / 80;
+            curves.forEach(curve => {
+                ctx.save();
+                ctx.strokeStyle = curve.color;
+                ctx.lineWidth = curve.width;
+                ctx.setLineDash(curve.dash);
+                ctx.beginPath();
+
+                let lastX = 0, lastY = 0;
+                for (let m = 0; m <= maxMonth + 0.001; m += sampleStep) {
+                    const clampedM = Math.min(maxMonth, m);
+                    const lms = getInterpolatedLMS(metricInfo.table, clampedM);
+                    const val = calculateValueFromZ(curve.z, lms.L, lms.M, lms.S);
+                    const px = xToPx(clampedM);
+                    const py = yToPx(val);
+
+                    if (m === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+
+                    lastX = px;
+                    lastY = py;
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // 右側曲線標籤
+                ctx.fillStyle = curve.color;
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(curve.label, lastX + 5, lastY);
+            });
+
+            // 繪製寶寶目前落點
+            if (metricInfo.userVal !== null && res.exactMonths <= maxMonth) {
+                const ux = xToPx(res.exactMonths);
+                const uy = yToPx(metricInfo.userVal);
+
+                // 輔助虛線十字準星
+                ctx.save();
+                ctx.strokeStyle = 'rgba(225, 29, 72, 0.35)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(ux, pad.top + plotH);
+                ctx.lineTo(ux, uy);
+                ctx.lineTo(pad.left, uy);
+                ctx.stroke();
+                ctx.restore();
+
+                // 外圈光暈
+                ctx.beginPath();
+                ctx.arc(ux, uy, 9, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(225, 29, 72, 0.18)';
+                ctx.fill();
+
+                // 核心圓點
+                ctx.beginPath();
+                ctx.arc(ux, uy, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#e11d48';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                // 數值氣泡標籤
+                const tagText = `${metricInfo.userVal.toFixed(metric === 'weight' ? 2 : 1)}${metricInfo.unit} (${formatPercentileDisplay(metricInfo.userPct)})`;
+                ctx.font = 'bold 11px Inter, "Noto Sans TC", sans-serif';
+                const textW = ctx.measureText(tagText).width;
+                const boxW = textW + 14;
+                const boxH = 22;
+
+                // 自動調整標籤位置避免超出邊界
+                let boxX = ux + 10;
+                if (boxX + boxW > pad.left + plotW) boxX = ux - boxW - 10;
+                let boxY = uy - boxH - 6;
+                if (boxY < pad.top) boxY = uy + 10;
+
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(tagText, boxX + boxW / 2, boxY + boxH / 2);
+            } else if (metric === 'head' && metricInfo.userVal === null) {
+                // 未輸入頭圍時的提示文字
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+                ctx.beginPath();
+                ctx.roundRect(width / 2 - 115, height / 2 - 16, 230, 32, 8);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '500 12px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('左側輸入頭圍數值後即可顯示寶寶落點', width / 2, height / 2);
+            }
+        }
+
+        // 載入範例（34天大男嬰，55cm，4.0kg）
+        function loadPresetExample() {
+            document.querySelector('input[name="gender"][value="boy"]').checked = true;
+            setAgeMode('direct');
+            els.ageMonths.value = 0;
+            els.ageDays.value = 34;
+            els.heightInput.value = "55.0";
+            els.weightInput.value = "4.0";
+            els.headInput.value = "";
+            setChartRange(24, false);
+            updateAgePreviewAndCalculate();
+        }
+
+        // 事件監聽綁定
+        function bindEvents() {
+            els.modeDirectBtn.addEventListener('click', () => setAgeMode('direct'));
+            els.modeDateBtn.addEventListener('click', () => setAgeMode('date'));
+
+            els.ageMonths.addEventListener('input', updateAgePreviewAndCalculate);
+            els.ageDays.addEventListener('input', updateAgePreviewAndCalculate);
+            els.birthDate.addEventListener('change', updateAgePreviewAndCalculate);
+            els.measureDate.addEventListener('change', updateAgePreviewAndCalculate);
+
+            document.querySelectorAll('input[name="gender"]').forEach(radio => {
+                radio.addEventListener('change', performCalculation);
+            });
+
+            els.heightInput.addEventListener('input', performCalculation);
+            els.weightInput.addEventListener('input', performCalculation);
+            els.headInput.addEventListener('input', performCalculation);
+
+            els.form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                performCalculation();
+            });
+
+            els.presetBtn.addEventListener('click', loadPresetExample);
+
+            els.tabHeightChart.addEventListener('click', () => setChartMetric('height'));
+            els.tabWeightChart.addEventListener('click', () => setChartMetric('weight'));
+            els.tabHeadChart.addEventListener('click', () => setChartMetric('head'));
+
+            els.range24Btn.addEventListener('click', () => setChartRange(24, true));
+            els.range60Btn.addEventListener('click', () => setChartRange(60, true));
+
+            window.addEventListener('resize', () => {
+                drawGrowthChart();
+            });
+        }
+
+        // 啟動初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            initDefaultDates();
+            bindEvents();
+            updateAgePreviewAndCalculate();
+        });
+    </script>
+</body>
+</html>
